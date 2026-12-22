@@ -29,6 +29,38 @@ export function invoiceDraftPending(i) {
     return i.status === 'draft';
 }
 export const quoteDraftInvoiceWarning = 'Une facture brouillon existe déjà pour ce devis ; vos modifications ne la mettent pas à jour automatiquement.';
+// Contrôles et écriture d'un encaissement, partagés avec l'import de factures.
+export async function recordPayment(tx, b, userId) {
+    const previous = await tx.payment.findUnique({ where: { requestKey: b.requestKey } });
+    if (previous) {
+        if (previous.amountCents !== b.amountCents || previous.clientId !== b.clientId || previous.invoiceId !== (b.invoiceId ?? null) || previous.projectId !== (b.projectId ?? previous.projectId))
+            throw new HttpError(409, 'Cette opération correspond déjà à un autre paiement.');
+        return previous;
+    }
+    if (b.date > today())
+        throw new HttpError(400, 'Un encaissement ne peut pas être enregistré dans le futur.');
+    let projectId = b.projectId;
+    if (b.invoiceId) {
+        const i = found(await tx.invoice.findUnique({ where: { id: b.invoiceId }, include: { payments: true } }));
+        if (i.clientId !== b.clientId || ['draft', 'cancelled'].includes(i.status))
+            throw new HttpError(400, 'Choisissez une facture émise pour ce client.');
+        if (projectId && i.projectId !== projectId)
+            throw new HttpError(400, 'Cette facture appartient à un autre projet.');
+        projectId = i.projectId ?? undefined;
+        if (b.amountCents > i.totalCents - i.payments.reduce((a, p) => a + p.amountCents, 0))
+            throw new HttpError(400, 'Le paiement dépasse le solde de la facture.');
+    }
+    if (projectId) {
+        const p = found(await tx.project.findUnique({ where: { id: projectId }, include: { payments: true } }));
+        if (p.clientId !== b.clientId)
+            throw new HttpError(400, 'Projet et client incompatibles.');
+        if (b.amountCents > p.totalCents - p.payments.reduce((a, v) => a + v.amountCents, 0))
+            throw new HttpError(400, 'Le paiement dépasse le solde du projet.');
+    }
+    const payment = await tx.payment.create({ data: { ...b, projectId } });
+    await audit(tx, userId, `Paiement reçu · ${(b.amountCents / 100).toFixed(2)} €`, 'payments', payment.id, { clientId: b.clientId, projectId, invoiceId: b.invoiceId });
+    return payment;
+}
 export async function commercial(app) {
     app.get('/api/quotes', async (req) => {
         const q = querySchema.parse(req.query);
@@ -168,10 +200,12 @@ export async function commercial(app) {
                 throw new HttpError(400, 'Complétez l’adresse et le SIRET dans les paramètres avant d’émettre une facture.');
             if (i.issuedDate > today())
                 throw new HttpError(400, 'La date d’émission ne peut pas être dans le futur.');
-            const latest = await tx.invoice.findFirst({ where: { status: { notIn: ['draft', 'cancelled'] } }, orderBy: { issuedDate: 'desc' } });
+            const latest = await tx.invoice.findFirst({ where: { status: { notIn: ['draft', 'cancelled'] }, source: 'studio' }, orderBy: { issuedDate: 'desc' } });
             if (latest && i.issuedDate < latest.issuedDate)
                 throw new HttpError(400, 'La date doit respecter la chronologie des factures déjà émises.');
-            reference = await nextReference(tx, settings.invoicePrefix, i.issuedDate.slice(0, 4));
+            // Un numéro déjà pris par une facture importée est sauté.
+            do reference = await nextReference(tx, settings.invoicePrefix, i.issuedDate.slice(0, 4));
+            while (await tx.invoice.findUnique({ where: { reference } }));
             const client = found(await tx.client.findUnique({ where: { id: i.clientId } }));
             await tx.invoice.update({ where: { id: i.id }, data: { issuerSnapshot: settings, clientSnapshot: snapshot(client) } });
         }
@@ -196,35 +230,5 @@ export async function commercial(app) {
       const result=await tx.payment.update({where:{id:payment.id},data:{invoiceId}});
       await audit(tx,req.user.id,`Paiement affecté à ${invoice.reference}`,'invoices',invoice.id,{invoiceId,clientId:invoice.clientId,projectId:invoice.projectId});return result;
     }));
-    app.post('/api/payments', async (req) => transaction(async (tx) => {
-        const b = paymentSchema.parse(req.body), previous = await tx.payment.findUnique({ where: { requestKey: b.requestKey } });
-        if (previous) {
-            if (previous.amountCents !== b.amountCents || previous.clientId !== b.clientId || previous.invoiceId !== (b.invoiceId ?? null) || previous.projectId !== (b.projectId ?? previous.projectId))
-                throw new HttpError(409, 'Cette opération correspond déjà à un autre paiement.');
-            return previous;
-        }
-        if (b.date > today())
-            throw new HttpError(400, 'Un encaissement ne peut pas être enregistré dans le futur.');
-        let projectId = b.projectId;
-        if (b.invoiceId) {
-            const i = found(await tx.invoice.findUnique({ where: { id: b.invoiceId }, include: { payments: true } }));
-            if (i.clientId !== b.clientId || ['draft', 'cancelled'].includes(i.status))
-                throw new HttpError(400, 'Choisissez une facture émise pour ce client.');
-            if (projectId && i.projectId !== projectId)
-                throw new HttpError(400, 'Cette facture appartient à un autre projet.');
-            projectId = i.projectId ?? undefined;
-            if (b.amountCents > i.totalCents - i.payments.reduce((a, p) => a + p.amountCents, 0))
-                throw new HttpError(400, 'Le paiement dépasse le solde de la facture.');
-        }
-        if (projectId) {
-            const p = found(await tx.project.findUnique({ where: { id: projectId }, include: { payments: true } }));
-            if (p.clientId !== b.clientId)
-                throw new HttpError(400, 'Projet et client incompatibles.');
-            if (b.amountCents > p.totalCents - p.payments.reduce((a, v) => a + v.amountCents, 0))
-                throw new HttpError(400, 'Le paiement dépasse le solde du projet.');
-        }
-        const payment = await tx.payment.create({ data: { ...b, projectId } });
-        await audit(tx, req.user.id, `Paiement reçu · ${(b.amountCents / 100).toFixed(2)} €`, 'payments', payment.id, { clientId: b.clientId, projectId, invoiceId: b.invoiceId });
-        return payment;
-    }));
+    app.post('/api/payments', async (req) => transaction(async (tx) => recordPayment(tx, paymentSchema.parse(req.body), req.user.id)));
 }

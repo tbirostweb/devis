@@ -22,6 +22,7 @@ import { referrals } from './routes/referrals.js';
 import { team } from './routes/team.js';
 import { files } from './routes/files.js';
 import { mail } from './routes/mail.js';
+import { invoiceImport } from './routes/invoice-import.js';
 const prod = process.env.NODE_ENV === 'production';
 if (prod && (!process.env.APP_ORIGIN?.startsWith('https://') || !process.env.DATABASE_URL))
     throw new Error('APP_ORIGIN HTTPS et DATABASE_URL sont obligatoires en production.');
@@ -66,6 +67,7 @@ await referrals(app);
 await team(app);
 await files(app);
 await mail(app);
+await invoiceImport(app);
 if (existsSync(resolve('dist/index.html'))) {
     await app.register(staticFiles, { root: resolve('dist'), wildcard: false, compress: true });
     app.setNotFoundHandler((req, reply) => {

@@ -99,6 +99,18 @@ Une facture naît en **brouillon** (référence provisoire `BRO-…`). *Émettre
 
 > Une facture émise est **immuable** : ni modification, ni suppression, ni réemploi de numéro. Pour l'annuler, passez-la en **Annulée** (elle est conservée). Il n'existe pas encore d'**avoir**/facture rectificative dans l'application (voir limites).
 
+### Importer une facture faite ailleurs (PDF)
+Pour une facture établie avec Abby ou à la main : **Factures** → *Importer une facture (PDF)*, ou glissez le PDF sur la page (plusieurs fichiers possibles, traités un par un).
+
+1. Le studio lit le PDF et préremplit numéro, client, dates, lignes et total. **Vérifiez tout** : les champs non détectés sont signalés.
+2. Choisissez le client proposé ou créez-le (l'email est obligatoire).
+3. Cochez **Déjà payée** si besoin (date, moyen, montant ; le total par défaut).
+4. *Enregistrer la facture*.
+
+La facture est enregistrée **déjà émise**, avec la mention **Importée** : elle compte dans le CA facturé, les soldes et, si payée, les encaissements. Son bouton PDF ouvre **le fichier d'origine**, qui ne peut pas être supprimé. Elle garde son numéro (un numéro déjà utilisé est refusé) sans décaler la numérotation du studio. Comme toute facture émise, elle n'est **plus modifiable ni annulable** : relisez avant d'enregistrer. Un PDF scanné (image) n'a pas de texte : saisissez les champs à la main.
+
+N'importez pas un document de test (mention *SPECIMEN*) ni une facture déjà saisie dans le studio sous un autre numéro : elle compterait deux fois.
+
 ---
 
 ## 6. Les encaissements

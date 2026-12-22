@@ -33,6 +33,7 @@ Le [guide Dokploy](docs/DOKPLOY.md) décrit le déploiement avec le [Dockerfile]
 - PDF devis/facture avec coordonnées historiques, logo facultatif, polices IBM Plex, calculs et pagination. Les devis émis se révisent par duplication.
 - Conversion transactionnelle et idempotente devis accepté → projet. Vues liste/cartes/Kanban, statuts, dates, checklist, notes, documents et audit.
 - Factures manuelles ou liées à un devis/projet ; acompte/intermédiaire/finale. Numéro définitif à l'émission. Montants plafonnés au solde à facturer. Les factures émises sont figées.
+- Import d’une facture PDF faite ailleurs (Abby, à la main) : bouton ou glisser-déposer dans les factures, lecture automatique du texte à vérifier avant enregistrement. La facture garde son numéro, compte dans le CA et les encaissements, et son PDF d’origine reste le document officiel. La numérotation du studio n’est pas décalée. Un scan (image) se saisit à la main.
 - Paiements manuels avec contrôles de cohérence, clé anti-doublon, protection transactionnelle contre le dépassement de solde et statut de facture calculé.
 - Dépenses/fournisseurs : HT/TVA/TTC, catégories, paiement et justificatifs PDF/PNG/JPG jusqu'à 10 Mo ; contrôle du type réel, stockage et téléchargement authentifiés.
 - Calendrier jour/mois/année, archives des factures par date, recherche globale Cmd/Ctrl K, notifications d'échéance avec lecture persistée.
@@ -58,7 +59,7 @@ Les tests d'intégration exigent une base **distincte** appelée `birostweb_test
 
 ## Périmètre d'exploitation
 
-Les devis et les factures émises peuvent être envoyés par email depuis leur fiche, PDF joint (SMTP à configurer, voir [docs/DOKPLOY.md](docs/DOKPLOY.md)). « Marquer envoyé » reste une action déclarée qui n'expédie rien. Ni la réception ni la lecture ne sont suivies : « Vu » est renseigné manuellement. Les échéances récurrentes produisent des brouillons uniquement sur action de l'administrateur. Aucune signature électronique, lecture email automatique, OCR, import bancaire, paiement en ligne, avoir ou connecteur de facturation électronique n'est intégré.
+Les devis et les factures émises peuvent être envoyés par email depuis leur fiche, PDF joint (SMTP à configurer, voir [docs/DOKPLOY.md](docs/DOKPLOY.md)). « Marquer envoyé » reste une action déclarée qui n'expédie rien. Ni la réception ni la lecture ne sont suivies : « Vu » est renseigné manuellement. Les échéances récurrentes produisent des brouillons uniquement sur action de l'administrateur. Aucune signature électronique, lecture email automatique, OCR (l’import ne lit que les PDF contenant du texte), import bancaire, paiement en ligne, avoir ou connecteur de facturation électronique n'est intégré.
 
 Les indicateurs de trésorerie sont des estimations, distinctes du résultat comptable après cotisations et impôts. Les conditions et mentions doivent être renseignées pour votre activité. Un acompte payé avant l'émission d'une facture peut être affecté ensuite à celle-ci depuis sa fiche, sans enregistrer un second paiement. Les montants non affectés restent visibles dans les encaissements du projet.
 

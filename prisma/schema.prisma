@@ -194,6 +194,9 @@ model Invoice {
   abbySyncState String?
   // Verrou applicatif (claim atomique) empêchant deux créations/rapprochements Abby simultanés.
   abbySyncLockedUntil DateTime?
+  // « import » : facture produite ailleurs puis déposée en PDF ; ce PDF est le document officiel.
+  source String @default("studio")
+  importDocumentId String? @unique
   items InvoiceItem[]
   payments Payment[]
   commissions Commission[]
