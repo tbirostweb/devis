@@ -112,6 +112,9 @@ model Quote {
   proClient Boolean @default(false)
   notes String @default(dbgenerated("('')")) @db.Text
   notesOnPdf Boolean @default(false)
+  // Dernier envoi par email (destinataires séparés par des virgules).
+  emailedAt DateTime?
+  emailedTo String @default("") @db.VarChar(3000)
   issuerSnapshot Json
   clientSnapshot Json
   items QuoteItem[]
@@ -173,6 +176,9 @@ model Invoice {
   conditions String @default(dbgenerated("('')")) @db.Text
   legalNotice String @default(dbgenerated("('')")) @db.Text
   proClient Boolean @default(false)
+  // Dernier envoi par email (destinataires séparés par des virgules).
+  emailedAt DateTime?
+  emailedTo String @default("") @db.VarChar(3000)
   issuerSnapshot Json
   clientSnapshot Json
   // Facturation Abby : Abby est la source de vérité pour les factures émises via Abby.

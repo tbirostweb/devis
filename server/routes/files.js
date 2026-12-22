@@ -8,6 +8,14 @@ import {querySchema} from './records.js';
 import {makePdf} from '../pdf.js';
 const root=resolve(process.env.STORAGE_PATH||'storage');
 const publicDoc=({storageKey,...doc})=>doc;
+// PDF d'un devis ou d'une facture, partagé par le téléchargement et l'envoi par email.
+export async function buildPdf(kind,id,overrides={}){
+  const record=found(await db[kind==='quotes'?'quote':'invoice'].findUnique({where:{id},include:{items:{orderBy:{position:'asc'}}}}));
+  let logo;const logoId=record.issuerSnapshot?.logoDocumentId;
+  if(logoId){const doc=await db.document.findUnique({where:{id:logoId}});if(doc&&['image/jpeg','image/png'].includes(doc.mime))logo=await readFile(join(root,doc.storageKey));}
+  const bytes=await makePdf({...record,...overrides},kind==='quotes'?'Devis':'Facture',logo);
+  return {record,bytes,filename:`${record.reference}.pdf`};
+}
 export async function files(app){
   await mkdir(root,{recursive:true,mode:0o700});
   app.get('/api/documents',async(req)=>{const q=querySchema.parse(req.query);const where={name:{contains:q.q}};const [rows,count]=await Promise.all([db.document.findMany({where,include:{client:true,project:true,quote:true,invoice:true,expense:true,referrer:true},orderBy:{createdAt:'desc'},take:q.limit,skip:(q.page-1)*q.limit}),db.document.count({where})]);return {rows:rows.map(publicDoc),count,page:q.page};});
@@ -28,5 +36,5 @@ export async function files(app){
   app.get('/api/documents/:id/download',async(req,reply)=>{const {id}=z.object({id:z.string()}).parse(req.params),doc=found(await db.document.findUnique({where:{id}}));const data=await readFile(join(root,doc.storageKey));reply.header('Content-Disposition',`attachment; filename="document.${doc.storageKey.split('.').at(-1)}"; filename*=UTF-8''${encodeURIComponent(doc.name)}`).header('X-Content-Type-Options','nosniff').type(doc.mime);return reply.send(data);});
   app.get('/api/documents/:id/image',async(req,reply)=>{const {id}=z.object({id:z.string()}).parse(req.params),doc=found(await db.document.findUnique({where:{id}}));if(!['image/jpeg','image/png'].includes(doc.mime))throw new HttpError(400,'Ce document n’est pas une image.');return reply.type(doc.mime).send(await readFile(join(root,doc.storageKey)));});
   app.delete('/api/documents/:id',async(req)=>{const {id}=z.object({id:z.string()}).parse(req.params);const doc=await transaction(async tx=>{const d=found(await tx.document.findUnique({where:{id}}));const settings=await tx.settings.findUnique({where:{id:'company'}});if(settings?.data?.logoDocumentId===id)throw new HttpError(409,'Retirez ce logo des paramètres avant de le supprimer.');await tx.document.delete({where:{id}});await audit(tx,req.user.id,`Document supprimé · ${d.name}`,'documents',id,{clientId:d.clientId??undefined,projectId:d.projectId??undefined});return d;});await unlink(join(root,doc.storageKey)).catch(e=>req.log.error(e));return {ok:true};});
-  for(const kind of ['quotes','invoices'])app.get(`/api/${kind}/:id/pdf`,async(req,reply)=>{const {id}=z.object({id:z.string()}).parse(req.params);const record=found(await db[kind==='quotes'?'quote':'invoice'].findUnique({where:{id},include:{items:{orderBy:{position:'asc'}}}}));let logo;const logoId=record.issuerSnapshot?.logoDocumentId;if(logoId){const doc=await db.document.findUnique({where:{id:logoId}});if(doc&&['image/jpeg','image/png'].includes(doc.mime))logo=await readFile(join(root,doc.storageKey));}const bytes=await makePdf(record,kind==='quotes'?'Devis':'Facture',logo);return reply.type('application/pdf').header('Content-Disposition',`inline; filename="${record.reference}.pdf"`).send(bytes);});
+  for(const kind of ['quotes','invoices'])app.get(`/api/${kind}/:id/pdf`,async(req,reply)=>{const {id}=z.object({id:z.string()}).parse(req.params);const {bytes,filename}=await buildPdf(kind,id);return reply.type('application/pdf').header('Content-Disposition',`inline; filename="${filename}"`).send(bytes);});
 }

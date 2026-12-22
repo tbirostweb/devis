@@ -159,7 +159,7 @@ export async function auth(app) {
     });
     // Changement d'email : mot de passe exigé, quota par utilisateur, journalisation,
     // révocation des autres sessions. (La preuve de possession de la nouvelle adresse exige un service
-    // d'envoi d'emails, absent de l'application : voir docs/CORRECTIONS-PREPRODUCTION.md.)
+    // de vérification d'adresse par email, non mis en place : voir docs/CORRECTIONS-PREPRODUCTION.md.)
     app.post('/api/auth/email', { config: perUserLimit }, async (req) => {
         const b = emailChangeSchema.parse(req.body);
         const user = await db.user.findUniqueOrThrow({ where: { id: req.user.id } });

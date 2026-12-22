@@ -62,7 +62,7 @@ export async function commercial(app) {
     }));
     app.post('/api/quotes/:id/duplicate', async (req) => transaction(async (tx) => {
         const q = found(await tx.quote.findUnique({ where: params.parse(req.params), include: { items: true } })), settings = await company(tx);
-        const { id, reference, status, createdAt, updatedAt, items, ...data } = q;
+        const { id, reference, status, createdAt, updatedAt, emailedAt, emailedTo, items, ...data } = q;
         const copy = await tx.quote.create({ data: { ...data, issuedDate: today(), validUntil: addDays(today(), settings.validDays), reference: await nextReference(tx, 'DEV', today().slice(0, 4)), status: 'draft', items: { create: items.map(i => lineSchema.parse(i)) } } });
         await audit(tx, req.user.id, `Devis dupliqué · ${reference}`, 'quotes', copy.id, { clientId: copy.clientId, quoteId: copy.id });
         return copy;

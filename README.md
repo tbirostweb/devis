@@ -58,7 +58,7 @@ Les tests d'intégration exigent une base **distincte** appelée `birostweb_test
 
 ## Périmètre d'exploitation
 
-L'envoi email reste manuel : « Marquer envoyé » enregistre une action déclarée, il n'expédie aucun email ; « Vu » est aussi renseigné manuellement. Les échéances récurrentes produisent des brouillons uniquement sur action de l'administrateur. Aucune signature électronique, lecture email automatique, OCR, import bancaire, paiement en ligne, avoir ou connecteur de facturation électronique n'est intégré.
+Les devis et les factures émises peuvent être envoyés par email depuis leur fiche, PDF joint (SMTP à configurer, voir [docs/DOKPLOY.md](docs/DOKPLOY.md)). « Marquer envoyé » reste une action déclarée qui n'expédie rien. Ni la réception ni la lecture ne sont suivies : « Vu » est renseigné manuellement. Les échéances récurrentes produisent des brouillons uniquement sur action de l'administrateur. Aucune signature électronique, lecture email automatique, OCR, import bancaire, paiement en ligne, avoir ou connecteur de facturation électronique n'est intégré.
 
 Les indicateurs de trésorerie sont des estimations, distinctes du résultat comptable après cotisations et impôts. Les conditions et mentions doivent être renseignées pour votre activité. Un acompte payé avant l'émission d'une facture peut être affecté ensuite à celle-ci depuis sa fiche, sans enregistrer un second paiement. Les montants non affectés restent visibles dans les encaissements du projet.
 

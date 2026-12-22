@@ -29,6 +29,20 @@ SEED_DEMO=false
 
 Encoder les caractères réservés du mot de passe dans l'URL MySQL (par exemple `@` → `%40`, `#` → `%23`). `APP_ORIGIN` doit correspondre exactement à l'adresse HTTPS du navigateur, sans slash final. `TRUST_PROXY` doit lister l'IP ou le sous-réseau du proxy Traefik/Dokploy (relever le réseau Docker réel) ; `true` reste accepté mais fait confiance à toute adresse et déclenche un avertissement. Ne pas publier le port du service directement sur Internet. `TOTP_ENCRYPTION_KEY` est obligatoire en production (le démarrage échoue sinon) : la conserver dans Dokploy et dans le gestionnaire de secrets, jamais dans les sauvegardes de base. Une seule réplique applicative est prévue ; sessions persistées en MySQL, limitation des tentatives en mémoire du processus.
 
+### Envoi des devis et factures par email (facultatif)
+
+Sans ces variables, l'application fonctionne mais le bouton « Envoyer » reste désactivé. Exemple avec OVH Email Pro :
+
+```dotenv
+SMTP_HOST=pro2.mail.ovh.net
+SMTP_PORT=587
+SMTP_USER=contact@votre-domaine.fr
+SMTP_PASS=mot-de-passe-de-la-boite
+MAIL_FROM="Birostweb <contact@votre-domaine.fr>"
+```
+
+`SMTP_USER` est l'adresse complète. Avec le port 587, STARTTLS est exigé ; pour un TLS direct (port 465), ajouter `SMTP_SECURE=true`. `MAIL_FROM` vaut `SMTP_USER` par défaut. Redéployer après modification, puis tester avec un envoi vers votre propre adresse. Vérifier les enregistrements SPF et DKIM du domaine pour éviter le classement en indésirables.
+
 ## 3. Persister les fichiers
 
 Ajouter un **volume nommé** Dokploy monté sur `/app/storage`, inscriptible par l'utilisateur **UID/GID 1000**. Un bind mount de dossier hôte doit avoir le même propriétaire. Sans ce volume, les pièces jointes disparaîtraient à la recréation du conteneur. Le dossier n'est jamais servi comme un répertoire public.

@@ -21,6 +21,7 @@ import { calendar } from './routes/calendar.js';
 import { referrals } from './routes/referrals.js';
 import { team } from './routes/team.js';
 import { files } from './routes/files.js';
+import { mail } from './routes/mail.js';
 const prod = process.env.NODE_ENV === 'production';
 if (prod && (!process.env.APP_ORIGIN?.startsWith('https://') || !process.env.DATABASE_URL))
     throw new Error('APP_ORIGIN HTTPS et DATABASE_URL sont obligatoires en production.');
@@ -50,7 +51,7 @@ app.setErrorHandler((error, req, reply) => {
     const status = error.statusCode ?? 500;
     if (status >= 500)
         req.log.error(error);
-    reply.code(status).send({ message: status >= 500 ? 'Une erreur est survenue. Réessayez.' : error.message });
+    reply.code(status).send({ message: status >= 500 && !error.expose ? 'Une erreur est survenue. Réessayez.' : error.message });
 });
 app.addHook('onSend', async (req, reply, payload) => { reply.header('X-Robots-Tag', 'noindex, nofollow'); if (req.url.startsWith('/api/'))
     reply.header('Cache-Control', 'no-store'); return payload; });
@@ -64,6 +65,7 @@ await calendar(app);
 await referrals(app);
 await team(app);
 await files(app);
+await mail(app);
 if (existsSync(resolve('dist/index.html'))) {
     await app.register(staticFiles, { root: resolve('dist'), wildcard: false, compress: true });
     app.setNotFoundHandler((req, reply) => {

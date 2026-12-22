@@ -7,7 +7,7 @@ const RULES = [
     [/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g, '[IBAN masqué]'],
     [/(?:\+33|0033|\b0)[1-9](?:[ .-]?\d{2}){4}\b/g, '[téléphone masqué]'],
     [/\b\d{14}\b/g, '[SIRET masqué]'],
-    [/("?(?:password|passwd|secret|token|apiKey|api_key|authorization|iban|totpSecret)"?\s*[:=]\s*)("[^"]*"|[^\s,}]+)/gi, '$1[masqué]'],
+    [/("?(?:password|passwd|secret|token|apiKey|api_key|authorization|iban|totpSecret|smtp_?pass|\bpass)"?\s*[:=]\s*)("[^"]*"|[^\s,}]+)/gi, '$1[masqué]'],
 ];
 export function redact(value, max = 500) {
     if (value == null) return '';
