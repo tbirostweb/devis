@@ -10,9 +10,9 @@ Tranches exclusives, sans chevauchement, appliquées à l’assiette HT encaiss�
 
 | Assiette HT encaissée | Taux |
 | --- | --- |
-| jusqu’à 999,99 € | 8 % |
-| de 1 000 € à 2 000 € inclus | 9 % |
-| au-delà de 2 000 € | 10 % |
+| jusqu’à 999,99 € | 10 % |
+| de 1 000 € à 1 500 € inclus | 11 % |
+| au-delà de 1 500 € | 12 % |
 
 Le barème vit dans `COMMISSION_TIERS` (`shared/money.js`) : une seule modification y suffit, l’interface et le calcul serveur en découlent. Le taux proposé par le formulaire est celui du barème ; il reste modifiable ligne par ligne pour une négociation particulière. Les montants sont des entiers en centimes et les taux des points de base, arrondis au demi-centime supérieur comme le reste de l’application.
 
@@ -28,7 +28,7 @@ Le passage à « à verser » est une décision explicite de l’utilisateur, ja
 À chaque versement, l’application propose d’enregistrer la dépense correspondante (catégorie « Commissions d’apport », fournisseur = apporteur, commentaire portant le client et la référence du virement). Le solde de trésorerie des Finances reste ainsi juste. La case est décochable si la dépense est saisie autrement ; le lien entre commission et dépense est conservé pour éviter tout double comptage.
 
 ## Ce que le studio déclare
-En micro-entreprise, le chiffre d’affaires à déclarer est le **montant total encaissé**, commission comprise : les charges ne sont pas déductibles du CA servant au calcul des cotisations. Un site facturé 3 000 € et encaissé en totalité se déclare 3 000 €, puis 300 € partent chez l’apporteur.
+En micro-entreprise, le chiffre d’affaires à déclarer est le **montant total encaissé**, commission comprise : les charges ne sont pas déductibles du CA servant au calcul des cotisations. Un site facturé 3 000 € et encaissé en totalité se déclare 3 000 €, puis 360 € partent chez l’apporteur.
 
 ## Occasionnel ou régulier
 Un apport occasionnel reste un revenu que l’apporteur déclare lui-même. En revanche, une activité habituelle — prospection, apports répétés, commissions régulières — suppose un statut professionnel : l’apporteur facture alors ses commissions. L’application matérialise cette distinction sur la fiche apporteur et refuse d’enregistrer un apporteur « régulier » sans SIRET.

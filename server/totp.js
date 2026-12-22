@@ -42,6 +42,20 @@ export function verifyTotp(secretBase32, token, atMs = Date.now(), window = 1) {
     }
     return false;
 }
+export function currentCounter(atMs = Date.now()) { return Math.floor(atMs / 1000 / 30); }
+export function totpAt(secretBase32, counter) { return hotp(base32Decode(secretBase32), counter); }
+// Renvoie le pas (compteur) correspondant au code dans la fenêtre ±window, ou null. Comparaison à temps constant.
+export function matchTotpCounter(secretBase32, token, atMs = Date.now(), window = 1) {
+    if (!secretBase32 || !/^\d{6}$/.test(String(token ?? ''))) return null;
+    let secret; try { secret = base32Decode(secretBase32); } catch { return null; }
+    const counter = currentCounter(atMs), provided = Buffer.from(String(token));
+    let match = null;
+    for (let i = -window; i <= window; i++) {
+        const candidate = Buffer.from(hotp(secret, counter + i));
+        if (candidate.length === provided.length && timingSafeEqual(candidate, provided) && match === null) match = counter + i;
+    }
+    return match;
+}
 export function otpauthURL(secretBase32, account, issuer = 'Birostweb') {
     const label = encodeURIComponent(`${issuer}:${account}`);
     const params = new URLSearchParams({ secret: secretBase32, issuer, algorithm: 'SHA1', digits: '6', period: '30' });

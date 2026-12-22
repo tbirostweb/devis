@@ -124,7 +124,7 @@ Menu → **Finances** → section *Les abonnements*. Créés automatiquement à 
 
 Menu → **Apporteurs**. Détail complet dans [APPORTEURS.md](APPORTEURS.md). En résumé :
 - Enregistrez la personne qui vous apporte un client (occasionnel / régulier ; un apporteur **régulier exige un SIRET**).
-- Une commission suit le barème **8 / 9 / 10 %** sur le **montant HT encaissé**, et se verse **après** le règlement du client : *À encaisser* → *À verser* → *Versée*.
+- Une commission suit le barème **10 / 11 / 12 %** sur le **montant HT encaissé**, et se verse **après** le règlement du client : *À encaisser* → *À verser* → *Versée*.
 - Au versement, l'application propose d'enregistrer la **dépense** correspondante (catégorie « Commissions d'apport »).
 - Alerte **DAS2** au-delà de 2 400 € versés à une même personne dans l'année.
 - Rappel affiché : en micro-entreprise, la commission **ne se déduit pas** de votre chiffre d'affaires à déclarer.

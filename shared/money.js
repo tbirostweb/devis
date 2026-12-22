@@ -47,7 +47,7 @@ export function eurosToCents(value) {
 }
 // Apport d'affaires : le taux dépend de l'assiette, c'est-à-dire du montant HT
 // réellement encaissé par le studio. Tranches exclusives, sans chevauchement.
-export const COMMISSION_TIERS = [{ maxCents: 99_999, bps: 800 }, { maxCents: 200_000, bps: 900 }, { maxCents: null, bps: 1000 }];
+export const COMMISSION_TIERS = [{ maxCents: 99_999, bps: 1000 }, { maxCents: 150_000, bps: 1100 }, { maxCents: null, bps: 1200 }];
 // DAS2 : seuil annuel par bénéficiaire au-delà duquel la déclaration est due.
 export const DAS2_THRESHOLD_CENTS = 240_000;
 export function commissionRate(baseCents) {

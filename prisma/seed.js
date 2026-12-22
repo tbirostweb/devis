@@ -13,19 +13,26 @@ const existingUser=await db.user.findUnique({where:{email}});
 const user=existingUser||await db.user.create({data:{email,name:'Théo Birost',passwordHash:await argon2.hash(password,{type:argon2.argon2id,memoryCost:65536,timeCost:3,parallelism:1})}});
 await db.settings.upsert({where:{id:'company'},create:{id:'company',data:defaultSettings},update:{}});
 const catalogue=[
-  ['Création de site','Site vitrine',99900,'once',true,'Un site clair et rapide, responsive, SEO technique et mise en ligne.','fixed',false],
-  ['Création de site','Boutique en ligne',189900,'once',true,'Catalogue, commandes et intégration du paiement.','fixed',false],
-  ['Création de site','Application web / Full-stack',299900,'once',true,'Application métier, API, authentification et base de données.','fixed',false],
-  ['Création de site','Projet sur mesure',0,'once',true,'Prix personnalisé après étude du besoin.','custom',false],
-  ['Hébergement','Votre hébergement',0,'once',false,'Déploiement chez votre hébergeur. La maintenance reste facultative.','fixed',false],
-  ['Hébergement','Essentiel · VPS-1',4500,'monthly',false,'Hébergement, HTTPS, mises à jour, sécurité, sauvegardes et support inclus.','fixed',true],
-  ['Hébergement','Pro · VPS-2',6900,'monthly',false,'Toutes les prestations Essentiel, davantage de ressources et support prioritaire.','fixed',true],
-  ['Maintenance','Suivi mensuel',3900,'monthly',false,'Mises à jour et suivi sur votre propre hébergement. Déjà inclus dans Essentiel et Pro.','fixed',false],
-  ['Maintenance',"Pack d’heures",3900,'once',false,'Modifications et évolutions à la carte.','hourly',false],
-  ['Maintenance','Pack 5 h',17500,'once',false,'5 heures de modifications, valables 24 mois.','fixed',false],
-  ['Maintenance','Pack 10 h',32000,'once',false,'10 heures de modifications, valables 24 mois.','fixed',false],
+  ['Création de site','Site vitrine',99900,'once',true,'Prix indicatif de 999 à 1 899 €. Design sur mesure, responsive, SEO de base et mise en ligne, codé sur mesure ou sur un outil administrable. Livré en 2 à 4 semaines. Multilingue ou administrable : sur devis.','fixed',false],
+  ['Création de site','Boutique en ligne',249900,'once',true,'Prix indicatif de 2 499 à 4 499 €. Catalogue produits, paiement sécurisé et back-office, sur une base e-commerce existante. Boutique 100 % sur mesure : sur devis.','fixed',false],
+  ['Création de site','Application web / Full-stack',399900,'once',true,'À partir de 3 999 €. Conception des écrans, interface, partie serveur, tests et mise en ligne.','fixed',false],
+  ['Création de site','Projet sur mesure',0,'once',true,'Migration, outil ou coup de main sur un projet web : prix personnalisé après étude du besoin.','custom',false],
+  ['Hébergement','Votre hébergement',0,'once',false,'Déploiement chez votre hébergeur : vous en restez propriétaire et réglez l’hébergeur directement (environ 5 à 15 €/mois). Suivi mensuel facultatif à 39 €/mois.','fixed',false],
+  ['Hébergement','Essentiel · VPS-1',4500,'monthly',false,'VPS 2 vCœurs, 4 Go de RAM, 40 Go SSD. Mise en ligne, HTTPS, mises à jour, sécurité, sauvegardes quotidiennes, supervision et support email. Suivi mensuel inclus.','fixed',true],
+  ['Hébergement','Pro · VPS-2',6900,'monthly',false,'Offre retirée du site : conservée pour les abonnements existants.','fixed',true,false],
+  ['Maintenance','Suivi mensuel',3900,'monthly',false,'Mises à jour, sécurité, sauvegardes, surveillance, petites corrections et support email, sans engagement. Déjà inclus dans l’hébergement Essentiel.','fixed',false],
+  ['Maintenance',"Pack d’heures",3900,'once',false,'Modifications et évolutions à la carte, sans abonnement.','hourly',false],
+  ['Maintenance','Pack 5 h',17500,'once',false,'5 heures de modifications et d’évolutions (35 €/h), valables 24 mois.','fixed',false],
+  ['Maintenance','Pack 10 h',32000,'once',false,'10 heures de modifications et d’évolutions (32 €/h), valables 24 mois.','fixed',false],
+  // Ajouter les nouvelles offres en fin de liste : l’identifiant dépend de la position.
+  ['Création de site','Refonte de site',79900,'once',true,'Prix indicatif de 799 à 1 899 €. Nouveau design, responsive, performances et SEO, reprise des contenus existants.','fixed',false],
+  ['Création de site','Landing page',49900,'once',true,'Prix indicatif de 499 à 799 €. Page unique sur mesure, responsive, avec formulaire de contact.','fixed',false],
+  ['Référencement','Référencement local (SEO)',39900,'once',false,'Titres et descriptions, données structurées schema.org, sitemap et robots.txt, Search Console et Analytics.','fixed',false],
+  ['Référencement','Fiche Google Business',14900,'once',false,'Création ou mise à jour de la fiche : catégories, horaires, photos et lien vers le site.','fixed',false],
+  ['Hébergement','Essentiel · VPS-1 (annuel)',45000,'yearly',false,'Formule annuelle de l’hébergement Essentiel, 2 mois offerts. VPS 2 vCœurs, 4 Go de RAM, 40 Go SSD, suivi mensuel inclus.','fixed',true],
+  ['Maintenance','Suivi mensuel (annuel)',39000,'yearly',false,'Formule annuelle du suivi, 2 mois offerts : mises à jour, sécurité, sauvegardes, surveillance, petites corrections et support email.','fixed',false],
 ];
-for(const [category,name,unitCents,frequency,indicative,description,pricing,includesMaintenance] of catalogue){const c=await db.serviceCategory.upsert({where:{name:category},create:{name:category},update:{}});const id='seed-service-'+catalogue.findIndex(row=>row[1]===name);await db.service.upsert({where:{id},create:{id,categoryId:c.id,name,unitCents,frequency,indicative,description,pricing,includesMaintenance},update:{}});}
+for(const [category,name,unitCents,frequency,indicative,description,pricing,includesMaintenance,active=true] of catalogue){const c=await db.serviceCategory.upsert({where:{name:category},create:{name:category},update:{}});const id='seed-service-'+catalogue.findIndex(row=>row[1]===name);await db.service.upsert({where:{id},create:{id,categoryId:c.id,name,unitCents,frequency,indicative,description,pricing,includesMaintenance,active},update:{}});}
 if(process.env.SEED_DEMO==='true'&&!await db.settings.findUnique({where:{id:'demo-seeded'}})){
   await db.$transaction(async tx=>{
     const now=today(),year=now.slice(0,4),month=now.slice(0,7);
