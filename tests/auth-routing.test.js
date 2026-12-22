@@ -60,10 +60,9 @@ test('F1 : chemins encodés refusés sans session (jamais traités)', async () =
     assert.equal(handlerReached, 0);
 });
 
-test('F1 : chemins encodés refusés avec session admin sans 2FA ou session apporteur', async () => {
-    sessionFor('tok-admin-no2fa', { id: 'a2', name: 'A', email: 'a@x.test', role: 'admin', totpEnabled: false, referrerId: null });
+test('F1 : chemins encodés refusés avec session apporteur', async () => {
     sessionFor('tok-referrer', { id: 'r1', name: 'R', email: 'r@x.test', role: 'referrer', totpEnabled: false, referrerId: 'ref1' });
-    for (const token of ['tok-admin-no2fa', 'tok-referrer']) {
+    for (const token of ['tok-referrer']) {
         const res = await app.inject({ method: 'GET', url: '/%61pi/clients', cookies: { bw_session: token } });
         assert.ok([400, 403].includes(res.statusCode), `${token} -> ${res.statusCode}`);
         const plain = await app.inject({ method: 'GET', url: '/api/clients', cookies: { bw_session: token } });
@@ -80,8 +79,6 @@ test('F1 : la décision suit la route trouvée, pas l’URL brute', async () => 
         assert.equal((await skew.inject({ method: 'POST', url: '/api/invoices/x/abby/finalize', headers: { origin: ORIGIN } })).statusCode, 401);
         const ref = await skew.inject({ method: 'GET', url: '/api/clients', cookies: { bw_session: 'tok-referrer' } });
         assert.equal(ref.statusCode, 403);
-        const adm = await skew.inject({ method: 'GET', url: '/api/clients', cookies: { bw_session: 'tok-admin-no2fa' } });
-        assert.equal(adm.statusCode, 403);
     }
     finally { await skew.close(); }
     assert.equal(handlerReached, 0);
@@ -94,8 +91,9 @@ test('F1 : usages légitimes inchangés', async () => {
     assert.equal(ok.statusCode, 200);
     const me = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { bw_session: 'tok-referrer' } });
     assert.equal(me.statusCode, 200);
-    const enrol = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { bw_session: 'tok-admin-no2fa' } });
-    assert.equal(enrol.statusCode, 200);
+    sessionFor('tok-admin-no2fa', { id: 'a2', name: 'A', email: 'a@x.test', role: 'admin', totpEnabled: false, referrerId: null });
+    const no2fa = await app.inject({ method: 'GET', url: '/api/clients', cookies: { bw_session: 'tok-admin-no2fa' } });
+    assert.equal(no2fa.statusCode, 200, 'la double authentification n’est plus exigée');
     const noCsrf = await app.inject({ method: 'POST', url: '/api/categories', headers: { origin: ORIGIN }, cookies: { bw_session: 'tok-admin' }, payload: { name: 'x' } });
     assert.equal(noCsrf.statusCode, 403);
 });

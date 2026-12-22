@@ -1,6 +1,4 @@
-// Aide de test : enrôlement 2FA des administrateurs (obligatoire) et génération de codes TOTP
-// en respectant l'anti-rejeu (chaque code n'est utilisable qu'une fois, pas strictement croissant).
-import assert from 'node:assert/strict';
+// Aide de test : génération de codes TOTP en respectant l'anti-rejeu.
 import { randomBytes } from 'node:crypto';
 import { totpAt, currentCounter } from '../../server/totp.js';
 export const testTotpKey = () => randomBytes(32).toString('hex');
@@ -11,12 +9,6 @@ export async function nextTotp(secret) {
     lastCounter.set(secret, c);
     return totpAt(secret, c);
 }
-// `call(path, opts)` : fonction HTTP authentifiée du test (cookie + CSRF de la session courante).
-export async function enrollTotp(call, password) {
-    const setup = await call('/auth/2fa/setup', { method: 'POST', body: { password } });
-    assert.equal(setup.status, 200, JSON.stringify(setup.data));
-    const enable = await call('/auth/2fa/enable', { method: 'POST', body: { token: await nextTotp(setup.data.secret) } });
-    assert.equal(enable.status, 200, JSON.stringify(enable.data));
-    assert.equal(enable.data.recoveryCodes.length, 10);
-    return { secret: setup.data.secret, recoveryCodes: enable.data.recoveryCodes };
-}
+// La double authentification a été retirée du studio : l'enrôlement n'existe plus.
+// Conservé comme no-op pour ne pas réécrire chaque test d'intégration.
+export async function enrollTotp() { return { secret: null, recoveryCodes: [] }; }

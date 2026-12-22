@@ -43,45 +43,20 @@ before(async () => {
 });
 after(async () => { await db.$disconnect(); if (child) { child.kill('SIGTERM'); await new Promise(r => { if (child.exitCode !== null) return r(); child.once('exit', r); }); } });
 
-test('Admin without 2FA only reaches enrollment; setup requires re-authentication', async () => {
+test('Admin logs in with password only and reaches the studio (no 2FA)', async () => {
     const { r, s } = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
-    assert.equal(r.status, 200); assert.equal(r.data.enrollmentRequired, true);
+    assert.equal(r.status, 200); assert.equal(r.data.twoFactor, undefined); assert.equal(r.data.enrollmentRequired, undefined);
     session = s;
-    const blocked = await call('/clients');
-    assert.equal(blocked.status, 403); assert.equal(blocked.data.code, 'TOTP_ENROLLMENT_REQUIRED');
-    assert.equal((await call('/settings')).status, 403);
-    assert.equal((await call('/auth/me')).status, 200);
-    assert.equal((await call('/auth/2fa/setup', { method: 'POST', body: {} })).status, 400, 'password required');
-    assert.equal((await call('/auth/2fa/setup', { method: 'POST', body: { password: 'wrong-password-123' } })).status, 400);
-    ({ secret: adminTotp, recoveryCodes } = await enrollTotp(call, env.ADMIN_PASSWORD));
     assert.equal((await call('/clients')).status, 200);
-    // Secret chiffré au repos, jamais en clair en base.
-    const row = await db.user.findUnique({ where: { email: env.ADMIN_EMAIL } });
-    assert.ok(row.totpSecret.startsWith('v1:') && !row.totpSecret.includes(adminTotp));
-    assert.equal(await db.totpRecoveryCode.count({ where: { userId: row.id, usedAt: null } }), 10);
+    assert.equal((await call('/auth/2fa/setup', { method: 'POST', body: { password: env.ADMIN_PASSWORD } })).status, 404, '2FA routes removed');
 });
 
-test('TOTP codes cannot be replayed at login; recovery codes are single use', async () => {
-    const pending = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
-    assert.equal(pending.r.data.twoFactor, true); assert.equal(pending.s, null, 'no session before second factor');
-    const code = await nextTotp(adminTotp);
-    const first = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, { token: code });
-    assert.equal(first.r.status, 200, JSON.stringify(first.r.data)); assert.ok(first.s);
-    const replay = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, { token: code });
-    assert.equal(replay.r.data.twoFactor, true); assert.match(replay.r.data.error, /déjà utilisé/); assert.equal(replay.s, null);
-    const viaRecovery = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, { recoveryCode: recoveryCodes[0].toLowerCase() });
-    assert.equal(viaRecovery.r.status, 200); assert.ok(viaRecovery.s);
-    const reused = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, { recoveryCode: recoveryCodes[0] });
-    assert.equal(reused.s, null); assert.match(reused.r.data.error, /secours/);
-    session = first.s;
-});
-
-test('Email change requires password + 2FA code and revokes the other sessions', async () => {
-    const other = (await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, { recoveryCode: recoveryCodes[1] })).s;
+test('Email change requires the password and revokes the other sessions', async () => {
+    const other = (await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD)).s;
     assert.equal((await call('/auth/me', { as: other })).status, 200);
     const newEmail = 'sec-admin2@birostweb.example';
-    assert.equal((await call('/auth/email', { method: 'POST', body: { email: newEmail, password: env.ADMIN_PASSWORD } })).status, 400, '2FA code required');
-    const changed = await ok('/auth/email', { method: 'POST', body: { email: newEmail, password: env.ADMIN_PASSWORD, token: await nextTotp(adminTotp) } });
+    assert.equal((await call('/auth/email', { method: 'POST', body: { email: newEmail, password: 'wrong-password-123' } })).status, 400, 'password required');
+    const changed = await ok('/auth/email', { method: 'POST', body: { email: newEmail, password: env.ADMIN_PASSWORD } });
     assert.equal(changed.email, newEmail);
     assert.equal((await call('/auth/me', { as: other })).status, 401, 'other session revoked');
     assert.equal((await call('/auth/me')).status, 200, 'current session kept');
