@@ -3,6 +3,9 @@ import argon2 from 'argon2';
 import { z } from 'zod';
 import { db, HttpError } from './db.js';
 import { matchTotpCounter } from './totp.js';
+import { abbyEnabled } from './services/abby/index.js';
+// Fonctions optionnelles visibles par l'interface.
+const features = () => ({ abby: abbyEnabled() });
 import { sealSecret, openSecret, isSealed, totpKey } from './secrets.js';
 import { isPwned } from './pwned.js';
 import { profileSchema, emailChangeSchema } from '../shared/contracts.js';
@@ -147,9 +150,9 @@ export async function auth(app) {
         await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
         await db.session.create({ data: { id: hash(token), csrf, userId: user.id, expiresAt: new Date(Date.now() + 12 * 3600 * 1000) } });
         reply.setCookie(cookieName, token, cookieOptions);
-        return { user: { id: user.id, name: user.name, email: user.email, totpEnabled: user.totpEnabled, role: user.role }, csrf };
+        return { user: { id: user.id, name: user.name, email: user.email, totpEnabled: user.totpEnabled, role: user.role }, csrf, features: features() };
     });
-    app.get('/api/auth/me', async (req) => ({ user: req.user, csrf: (await db.session.findUniqueOrThrow({ where: { id: req.sessionId } })).csrf }));
+    app.get('/api/auth/me', async (req) => ({ user: req.user, csrf: (await db.session.findUniqueOrThrow({ where: { id: req.sessionId } })).csrf, features: features() }));
     app.post('/api/auth/logout', async (req, reply) => { await db.session.deleteMany({ where: { id: req.sessionId } }); reply.clearCookie(cookieName, { path: '/', secure: prod }); return { ok: true }; });
     // Chaque utilisateur gère son propre compte (nom, email de connexion, mot de passe).
     app.post('/api/auth/profile', async (req) => {

@@ -9,7 +9,8 @@ import { createMockFetch } from './mock.js';
 let cached;
 
 export function abbyEnabled() {
-    return process.env.ABBY_ENABLED !== 'false' && !!process.env.ABBY_API_KEY;
+    // Désactivée par défaut (API Abby payante) : activer explicitement avec ABBY_ENABLED=true.
+    return process.env.ABBY_ENABLED === 'true' && !!process.env.ABBY_API_KEY;
 }
 
 // Service partagé. `override` permet l'injection d'un faux http/service en test.
